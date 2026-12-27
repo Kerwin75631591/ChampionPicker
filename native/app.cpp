@@ -15,7 +15,7 @@ using Microsoft::WRL::Callback;
 using namespace winrt::Windows::Data::Json;
 namespace fs=std::filesystem;
 HWND window;
-bool checkMode=false,preview=false;
+bool checkMode=false,preview=false,readOnly=false;
 fs::path home;
 ComPtr<ICoreWebView2> view;
 ComPtr<ICoreWebView2Controller> controller;
@@ -23,6 +23,8 @@ void deliver(wstring value){
  auto p=new wstring(move(value));
  if(!PostMessage(window,WM_APP,0,(LPARAM)p))delete p;
 }
+void logLine(string);
+void trace(string s){if(readOnly)logLine(s);}
 #include "client.h"
 atomic<shared_ptr<Client>> client;
 void logLine(string s){ofstream(home/L"startup-v5.log",ios::app)<<s<<endl;}
@@ -43,6 +45,7 @@ void bridge(wstring text){
  }
  if(op==L"init"){
   logLine("UI init");
+  if(readOnly)return reply(id,L"{}");
   if(checkMode)return reply(id,LR"({"check":true})");
   ifstream f(home/L"preferences/settings.json",ios::binary);
   string data((istreambuf_iterator<char>(f)),{});
@@ -57,6 +60,7 @@ void bridge(wstring text){
  if(op==L"pin"){SetWindowPos(window,a.GetBooleanAt(2)?HWND_TOPMOST:HWND_NOTOPMOST,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE);return;}
  if(op==L"min"){ShowWindow(window,SW_MINIMIZE);return;}
  wstring method(a.GetStringAt(2)),body(a.GetAt(3).Stringify());
+ if(readOnly&&op!=L"connect"&&method!=L"GET")return reply(id,L"null",true);
  if(op==L"save"){
   auto tmp=home/L"preferences/settings.json.tmp";
   ofstream file(tmp,ios::binary);file<<winrt::to_string(body);file.close();
@@ -69,14 +73,20 @@ void bridge(wstring text){
   try{
    winrt::init_apartment();
    if(op==L"connect"){
-    auto gen=++generation;auto next=connectClient();
+    trace("discover");auto gen=++generation;auto next=connectClient();
     if(generation!=gen)throw 1;
-    client.store(next);
+    trace(next?"client ready":"no PID");client.store(next);
     if(next)thread([next,gen]{next->listen(gen);}).detach();
     reply(id,next?L"true":L"false");
-   }else if(c)reply(id,c->call(op,method,body));
+   }else if(c){
+    trace("request");auto result=c->call(op,method,body);
+    if(readOnly&&op==L"/lol-gameflow/v1/gameflow-phase")logLine("Read-only phase: "+winrt::to_string(result));
+    reply(id,result);
+   }
    else throw 1;
-  }catch(...){reply(id,L"null",true);}
+  }catch(DiscoveryError e){
+   trace("discovery failed");reply(id,e==DiscoveryError::multiple?L"\"multiple\"":L"\"unavailable\"");
+  }catch(...){trace("error "+to_string(GetLastError()));reply(id,L"null",true);}
  }).detach();
 }
 const wstring origin=L"https://picker.local/";
@@ -130,6 +140,8 @@ HRESULT ready(HRESULT hr,ICoreWebView2Controller* ctrl){
  }).Get(),&t);
  view->Navigate(origin.c_str());
  ShowWindow(window,checkMode?SW_SHOWNOACTIVATE:SW_SHOW);controller->put_IsVisible(TRUE);
+ SetWindowPos(window,HWND_TOPMOST,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE);
+ if(checkMode||preview)logLine((GetWindowLongPtr(window,GWL_EXSTYLE)&WS_EX_TOPMOST)?"Topmost enabled":"Topmost unavailable");
  return S_OK;
 }
 LRESULT CALLBACK proc(HWND w,UINT m,WPARAM wp,LPARAM lp){
@@ -159,7 +171,7 @@ LRESULT CALLBACK proc(HWND w,UINT m,WPARAM wp,LPARAM lp){
  case WM_CLOSE:{
   if(!checkMode&&!IsIconic(w)&&!IsZoomed(w)){
    RECT r;GetWindowRect(w,&r);int dpi=GetDpiForWindow(w);
-   ofstream(home/L"window-v5.txt")<<MulDiv(r.right-r.left,96,dpi)<<" "<<MulDiv(r.bottom-r.top,96,dpi);
+   ofstream(home/L"window-v5.txt")<<MulDiv(r.right-r.left,96,dpi)<<" "<<MulDiv(r.bottom-r.top,96,dpi)<<" v2";
   }
   DestroyWindow(w);return 0;
  }
@@ -170,7 +182,8 @@ LRESULT CALLBACK proc(HWND w,UINT m,WPARAM wp,LPARAM lp){
 int WINAPI wWinMain(HINSTANCE h,HINSTANCE,LPWSTR args,int){
  checkMode=wcsstr(args,L"--check")!=nullptr;
  preview=wcsstr(args,L"--preview")!=nullptr;
- if(!checkMode&&!preview){
+ readOnly=wcsstr(args,L"--read-only")!=nullptr;
+ if(!checkMode&&!preview&&!readOnly){
   HANDLE mutex=CreateMutex(nullptr,FALSE,L"Local\\AkariLiteMayhem01");
   if(!mutex||GetLastError()==ERROR_ALREADY_EXISTS){
    MessageBox(nullptr,L"请先退出已运行的抢英雄助手或轻量版。",L"抢英雄助手",MB_OK);return 7;
@@ -180,22 +193,34 @@ int WINAPI wWinMain(HINSTANCE h,HINSTANCE,LPWSTR args,int){
  winrt::init_apartment(winrt::apartment_type::single_threaded);
  wchar_t exe[32768];GetModuleFileName(nullptr,exe,32768);
  auto folder=fs::path(exe).parent_path();
- home=checkMode?folder/L"selftest":preview?folder/L"preview":fs::path(_wgetenv(L"APPDATA"))/L"抢英雄助手";
+ home=readOnly?folder/L"diagnostic":checkMode?folder/L"selftest":preview?folder/L"preview":fs::path(_wgetenv(L"APPDATA"))/L"抢英雄助手";
  error_code ec;fs::create_directories(home/L"preferences",ec);
  if(ec||!ofstream(home/L"startup-v5.log",ios::app)){
   home=folder/L"picker-data";fs::create_directories(home/L"preferences",ec);
  }
- logLine("V5 Win32 start");
- WNDCLASS wc{};wc.lpfnWndProc=proc;wc.hInstance=h;wc.lpszClassName=L"PickerV5";wc.hCursor=LoadCursor(nullptr,IDC_ARROW);
- wc.hbrBackground=CreateSolidBrush(RGB(16,20,25));RegisterClass(&wc);
- int width=488,height=758,dpi=GetDpiForSystem();
- if(!checkMode)ifstream(home/L"window-v5.txt")>>width>>height;
+ logLine("1.0.0 Win32 start");
+ WNDCLASSEX wc{};wc.cbSize=sizeof(wc);wc.lpfnWndProc=proc;wc.hInstance=h;wc.lpszClassName=L"ChampionPickerWindow";wc.hCursor=LoadCursor(nullptr,IDC_ARROW);
+ wc.hbrBackground=CreateSolidBrush(RGB(16,20,25));
+ auto appIcon=[h](int size){return (HICON)LoadImage(h,MAKEINTRESOURCE(1),IMAGE_ICON,size,size,LR_SHARED);};
+ wc.hIcon=appIcon(GetSystemMetricsForDpi(SM_CXICON,GetDpiForSystem()));
+ wc.hIconSm=appIcon(GetSystemMetricsForDpi(SM_CXSMICON,GetDpiForSystem()));
+ if(!wc.hIcon||!wc.hIconSm||!RegisterClassEx(&wc))return 4;
+ constexpr int defaultWidth=360,defaultHeight=464;
+ int width=defaultWidth,height=defaultHeight,dpi=GetDpiForSystem();
+ if(!checkMode){
+  ifstream saved(home/L"window-v5.txt");
+  int w,h;string marker;
+  if(saved>>w>>h){
+   saved>>marker;
+   if(marker=="v2"){width=w;height=h;}
+  }
+ }
  RECT area;SystemParametersInfo(SPI_GETWORKAREA,0,&area,0);
  int x=min((int)(area.right-area.left),MulDiv(clamp(width,360,4096),dpi,96));
  int y=min((int)(area.bottom-area.top),MulDiv(clamp(height,380,4096),dpi,96));
- window=CreateWindow(wc.lpszClassName,preview?L"抢英雄助手 V5 - 离线预览":L"抢英雄助手 V5",WS_POPUP|WS_THICKFRAME|WS_MINIMIZEBOX|WS_SYSMENU,
- (area.left+area.right-x)/2,(area.top+area.bottom-y)/2,x,y,nullptr,nullptr,h,nullptr);
- if(!window)return 3; SetWindowPos(window,nullptr,0,0,0,0,SWP_FRAMECHANGED|SWP_NOMOVE|SWP_NOSIZE|SWP_NOZORDER);
+ window=CreateWindowEx(WS_EX_TOPMOST,wc.lpszClassName,readOnly?L"抢英雄助手 - 只读诊断":preview?L"抢英雄助手 - 离线预览":L"抢英雄助手",WS_POPUP|WS_THICKFRAME|WS_MINIMIZEBOX|WS_SYSMENU,
+ min(area.left+MulDiv(12,dpi,96),area.right-x),area.bottom-y,x,y,nullptr,nullptr,h,nullptr);
+ if(!window)return 3; SetWindowPos(window,HWND_TOPMOST,0,0,0,0,SWP_FRAMECHANGED|SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE);
  if(checkMode)SetTimer(window,1,20000,nullptr);
  HRESULT hr=CreateCoreWebView2EnvironmentWithOptions(nullptr,(home/L"WebView5").c_str(),nullptr,
  Callback<ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler>(

@@ -1,6 +1,31 @@
-101 RCDATA "../out/v5/index.html"
-102 RCDATA "../out/v5/app.js"
-103 RCDATA "../out/v5/app.css"
+#pragma code_page(65001)
+1 ICON "picker.ico"
+101 RCDATA "../out/web/index.html"
+102 RCDATA "../out/web/app.js"
+103 RCDATA "../out/web/app.css"
 104 RCDATA "../LICENSE-Akari.txt"
 105 RCDATA "../verify/wv/LICENSE.txt"
 106 RCDATA "../verify/wv/NOTICE.txt"
+
+1 VERSIONINFO
+FILEVERSION 1,0,0,0
+PRODUCTVERSION 1,0,0,0
+FILEOS 0x40004
+FILETYPE 1
+BEGIN
+ BLOCK "StringFileInfo"
+ BEGIN
+  BLOCK "080404B0"
+  BEGIN
+   VALUE "FileDescription", "抢英雄助手"
+   VALUE "ProductName", "抢英雄助手"
+   VALUE "FileVersion", "1.0.0"
+   VALUE "ProductVersion", "1.0.0"
+   VALUE "OriginalFilename", "抢英雄助手.exe"
+  END
+ END
+ BLOCK "VarFileInfo"
+ BEGIN
+  VALUE "Translation", 0x0804, 1200
+ END
+END

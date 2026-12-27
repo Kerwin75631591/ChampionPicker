@@ -1,12 +1,12 @@
-# 抢英雄助手 V5
+# 抢英雄助手
 
-[下载 Windows x64 便携版](https://github.com/Kerwin75631591/ChampionPicker/releases/latest) · [版本记录](https://github.com/Kerwin75631591/ChampionPicker/releases)
+[下载 Windows x64 单文件版](https://github.com/Kerwin75631591/ChampionPicker/releases/latest/download/ChampionPicker-win64.exe) · [版本记录](https://github.com/Kerwin75631591/ChampionPicker/releases)
 
-已通过窗口自检及 10 项模拟测试，尚未完成真实对局验证。
-
-Windows 便携工具。基于 [League Akari](https://github.com/LeagueAkari/LeagueAkari/tree/bbace18f6990aaa9c43326674d2c8ecce721a205) 二次开发，非官方版本。V5 采用 C++ Win32 窗口、系统 WebView2 和 Vue 3。界面资源已嵌入 EXE，客户端请求仅通过本机 WinHTTP 发送，选人规则使用 TypeScript 与 Akari 核心脚本。
+Windows 便携工具。基于 [League Akari](https://github.com/LeagueAkari/LeagueAkari/tree/bbace18f6990aaa9c43326674d2c8ecce721a205) 二次开发，非官方版本。采用 C++ Win32 窗口、系统 WebView2 和 Vue 3。界面资源已嵌入 EXE，客户端请求仅通过本机 WinHTTP 发送，选人规则使用 TypeScript 与 Akari 核心脚本。
 
 ## 使用
+
+窗口默认置顶，位于屏幕左下角，初始尺寸为 360 × 464（按 Windows 缩放）。点击图钉可取消置顶，拖动边框可调整大小。
 
 Windows 10/11 x64，需要系统已安装 Microsoft Edge WebView2 运行时。先退出旧版，双击 抢英雄助手.exe。只需分发这一个文件。首次运行会创建数据目录，已有配置可能沿用旧版的自动操作开关。--check 执行界面自检，--preview 使用隔离配置离线预览，两者均不连接游戏。
 

@@ -21,7 +21,11 @@ export function rpc(path:string,method='GET',body?:any):Promise<any>{
   host.postMessage([key,path,method,body??null])
  })
 }
-export async function connect(){return await rpc('connect')?new Client():null}
+export async function connect(){
+ const result=await rpc('connect')
+ if(typeof result==='string')throw Error(result)
+ return result===true?new Client():null
+}
 export class Client{
  call(path:string,method='GET',body?:any,raw=false){return rpc(path,method,body)}
  listen(fn:()=>void){wake=fn}

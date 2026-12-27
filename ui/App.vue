@@ -5,9 +5,8 @@ import {Pin,Minus,X,MousePointer2,CheckCheck,MapPin,Users,Pause,Search,ChevronUp
 import ChampionBench from './bench/ChampionBench.vue'
 import ChampionIcon from './ChampionIcon.vue'
 import {heroes,images,hero} from './resources'
-const hostName='V5'
 const cfg=reactive({accept:false,grab:false,side:false,public:false,heroes:[]})
-const status=ref('正在连接客户端'),warn=ref(''),note=ref(''),pinned=ref(false),pause=ref(false),board=ref(null),query=ref(''),busy=ref(false),pending=ref(false),search=ref(null),open=ref(false)
+const status=ref('正在连接客户端'),warn=ref(''),note=ref(''),pinned=ref(true),pause=ref(false),board=ref(null),query=ref(''),busy=ref(false),pending=ref(false),search=ref(null),open=ref(false)
 const send=(k,v)=>window.picker?.send(k,v)
 const rows=[
  ['grab',MousePointer2,'0 CD 抢英雄','按优先级自动换入'],
@@ -63,7 +62,7 @@ window.picker?.on(([op,a,b])=>{
 </script>
 <template>
 <n-config-provider :theme="darkTheme" :theme-overrides="{common:{primaryColor:'#57debc',fontFamily:'Microsoft YaHei UI, sans-serif'}}">
-<header><div class="logo"><ShieldHalf :size="20" stroke-width="2.4"/></div><strong>抢英雄助手 <span class="runtime">{{hostName}}</span></strong>
+<header><img src="./picker.png" width="27" height="27" alt="" draggable="false"><strong>抢英雄助手</strong>
 <button title="置顶" :class="{active:pinned}" @click="pin"><Pin :size="16"/></button>
 <button title="最小化" @click="send('min')"><Minus :size="18"/></button>
 <button class="close" title="关闭" @click="send('close')"><X :size="18"/></button></header>

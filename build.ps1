@@ -6,7 +6,7 @@ if(!$env:VSROOT){throw 'Install Visual Studio 2022 C++ Build Tools and Windows S
 if(!(Test-Path heroes.json)){
  Invoke-WebRequest 'https://game.gtimg.cn/images/lol/act/img/js/heroList/hero_list.js' -OutFile heroes.json
 }
-New-Item -Type Directory -Force verify,release-v5 | Out-Null
+New-Item -Type Directory -Force verify,release | Out-Null
 if(!(Test-Path verify/wv.zip)){
  Invoke-WebRequest 'https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/1.0.3405.78/microsoft.web.webview2.1.0.3405.78.nupkg' -OutFile verify/wv.zip
 }
@@ -22,7 +22,7 @@ npm.cmd run build
 if($LASTEXITCODE){throw 'Vue build failed'}
 & .\native\compile.cmd
 if($LASTEXITCODE){throw 'MSVC failed'}
-Move-Item -LiteralPath release-v5/ChampionPicker.exe -Destination release-v5/抢英雄助手.exe -Force
-node -e "const r=require('child_process').spawnSync('release-v5/抢英雄助手.exe',['--check'],{timeout:25000});process.exit(r.status??1)"
+Move-Item -LiteralPath release/ChampionPicker.exe -Destination release/抢英雄助手.exe -Force
+node -e "const r=require('child_process').spawnSync('release/抢英雄助手.exe',['--check'],{timeout:25000});process.exit(r.status??1)"
 if($LASTEXITCODE){throw 'Window check failed'}
-Get-FileHash release-v5/抢英雄助手.exe
+Get-FileHash release/抢英雄助手.exe

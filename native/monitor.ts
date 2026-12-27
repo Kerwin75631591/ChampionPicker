@@ -132,13 +132,15 @@ export class Monitor{
    if(!this.client){
     const c=await connect()
     if(this.stopped){c?.close();return}
-    if(!c)return this.status('等待单个英雄联盟客户端')
+    if(!c)return this.status('等待英雄联盟客户端启动')
     this.client=c;c.listen(this.wake)
    }
    await this.tick(this.client)
   }catch(error){
    this.client?.close();this.client=undefined;this.manual=undefined;this.publish()
-   this.status(error instanceof Error&&error.message==='busy'?'请退出旧版助手 · 等待重连':'等待重连 · 请检查客户端权限')
+   const reason=error instanceof Error?error.message:''
+   this.status(reason==='multiple'?'检测到多个客户端，请只保留一个':
+    reason==='unavailable'?'已找到客户端 · 无法读取启动参数':'连接中断 · 正在重试')
   }finally{
    this.running=false
    if(!this.stopped)this.timer=setTimeout(()=>this.run(),!this.client?2500:this.dirty?0:this.selecting?250:1000)
