@@ -25,6 +25,24 @@ void deliver(wstring value){
 }
 void logLine(string);
 void trace(string s){if(readOnly)logLine(s);}
+bool playing=false,autoMinimized=false,preferredPin=true;
+void setPin(bool enabled){
+ SetWindowPos(window,enabled?HWND_TOPMOST:HWND_NOTOPMOST,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE);
+ deliver(enabled?L"[\"pinned\",true]":L"[\"pinned\",false]");
+}
+void gameWindow(bool active){
+ if(active==playing)return;
+ playing=active;
+ if(playing){
+  setPin(false);
+  autoMinimized=!IsIconic(window);
+  if(autoMinimized)ShowWindow(window,SW_SHOWMINNOACTIVE);
+ }else{
+  if(autoMinimized&&IsIconic(window))ShowWindow(window,SW_SHOWNOACTIVATE);
+  autoMinimized=false;
+  setPin(preferredPin);
+ }
+}
 #include "client.h"
 atomic<shared_ptr<Client>> client;
 void logLine(string s){ofstream(home/L"startup-v5.log",ios::app)<<s<<endl;}
@@ -40,6 +58,12 @@ void bridge(wstring text){
  auto id=(int)a.GetNumberAt(0);wstring op(a.GetStringAt(1));
  if(op==L"checked"&&checkMode){
   bool ok=a.GetNumberAt(2)==5;
+  gameWindow(true);
+  bool minimized=IsIconic(window)&&!(GetWindowLongPtr(window,GWL_EXSTYLE)&WS_EX_TOPMOST);
+  gameWindow(false);
+  bool restored=!IsIconic(window)&&(GetWindowLongPtr(window,GWL_EXSTYLE)&WS_EX_TOPMOST);
+  logLine(minimized&&restored?"PASS: minimize and restore":"FAIL: minimize and restore");
+  ok=ok&&minimized&&restored;
   logLine(ok?"PASS: Vue ready, 5 switches; LCU disabled":"FAIL: Vue switches");
   PostQuitMessage(ok?0:2);return;
  }
@@ -57,8 +81,8 @@ void bridge(wstring text){
  }
  if(checkMode)return;
  if(op==L"close"){PostMessage(window,WM_CLOSE,0,0);return;}
- if(op==L"pin"){SetWindowPos(window,a.GetBooleanAt(2)?HWND_TOPMOST:HWND_NOTOPMOST,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE);return;}
- if(op==L"min"){ShowWindow(window,SW_MINIMIZE);return;}
+ if(op==L"pin"){preferredPin=a.GetBooleanAt(2);setPin(preferredPin);return;}
+ if(op==L"min"){autoMinimized=false;ShowWindow(window,SW_MINIMIZE);return;}
  wstring method(a.GetStringAt(2)),body(a.GetAt(3).Stringify());
  if(readOnly&&op!=L"connect"&&method!=L"GET")return reply(id,L"null",true);
  if(op==L"save"){
@@ -80,7 +104,14 @@ void bridge(wstring text){
     reply(id,next?L"true":L"false");
    }else if(c){
     trace("request");auto result=c->call(op,method,body);
-    if(readOnly&&op==L"/lol-gameflow/v1/gameflow-phase")logLine("Read-only phase: "+winrt::to_string(result));
+    if(op==L"/lol-gameflow/v1/gameflow-phase"&&c==client.load()){
+     if(readOnly)logLine("Read-only phase: "+winrt::to_string(result));
+     if(result==L"\"GameStart\""||result==L"\"InProgress\""||result==L"\"Reconnect\"")
+      PostMessage(window,WM_APP+1,1,0);
+     else if(result==L"\"Lobby\""||result==L"\"Matchmaking\""||result==L"\"ReadyCheck\""||
+             result==L"\"ChampSelect\""||result==L"\"EndOfGame\""||result==L"\"PreEndOfGame\"")
+      PostMessage(window,WM_APP+1,0,0);
+    }
     reply(id,result);
    }
    else throw 1;
@@ -146,6 +177,7 @@ HRESULT ready(HRESULT hr,ICoreWebView2Controller* ctrl){
 }
 LRESULT CALLBACK proc(HWND w,UINT m,WPARAM wp,LPARAM lp){
  switch(m){
+ case WM_APP+1:gameWindow(wp!=0);return 0;
  case WM_APP:{
   unique_ptr<wstring> data((wstring*)lp);
   if(view){auto result=view->PostWebMessageAsJson(data->c_str());if(FAILED(result))logLine("WebView message failed");}return 0;
@@ -198,7 +230,7 @@ int WINAPI wWinMain(HINSTANCE h,HINSTANCE,LPWSTR args,int){
  if(ec||!ofstream(home/L"startup-v5.log",ios::app)){
   home=folder/L"picker-data";fs::create_directories(home/L"preferences",ec);
  }
- logLine("1.0.0 Win32 start");
+ logLine("1.1.0 Win32 start");
  WNDCLASSEX wc{};wc.cbSize=sizeof(wc);wc.lpfnWndProc=proc;wc.hInstance=h;wc.lpszClassName=L"ChampionPickerWindow";wc.hCursor=LoadCursor(nullptr,IDC_ARROW);
  wc.hbrBackground=CreateSolidBrush(RGB(16,20,25));
  auto appIcon=[h](int size){return (HICON)LoadImage(h,MAKEINTRESOURCE(1),IMAGE_ICON,size,size,LR_SHARED);};

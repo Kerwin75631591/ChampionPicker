@@ -68,9 +68,9 @@ struct Client{
      !WinHttpReceiveResponse(req,nullptr))throw 1;
  }
  wstring call(const wstring& path,const wstring& method,const wstring& json){
-  static const wregex get(LR"(/(lol-gameflow/v1/(session|gameflow-phase)|lol-matchmaking/v1/ready-check|lol-champ-select/v1/(session|current-champion|pickable-champion-ids)|lol-lobby-team-builder/champ-select/v1/subset-champion-list|lol-chat/v1/conversations|lol-game-data/assets/v1/champion-icons/[0-9]+\.png))");
+  static const wregex get(LR"(/(lol-gameflow/v1/(session|gameflow-phase)|lol-matchmaking/v1/ready-check|lol-champ-select/v1/(session|current-champion|pickable-champion-ids|skin-selector-info|skin-carousel-skins)|lol-lobby-team-builder/champ-select/v1/subset-champion-list|lol-chat/v1/conversations|lol-game-data/assets/v1/champion-icons/[0-9]+\.png))");
   static const wregex post(LR"(/(lol-matchmaking/v1/ready-check/accept|lol-champ-select/v1/session/bench/swap/[0-9]+|lol-chat/v1/conversations/[^/?#\\]+/messages))");
-  static const wregex patch(LR"(/lol-champ-select/v1/session/actions/[0-9]+)");
+  static const wregex patch(LR"(/lol-champ-select/v1/session/(actions/[0-9]+|my-selection))");
   if(!(method==L"GET"&&regex_match(path,get))&&!(method==L"POST"&&regex_match(path,post))&&!(method==L"PATCH"&&regex_match(path,patch)))throw 1;
   Http req=WinHttpOpenRequest(server,method.c_str(),path.c_str(),nullptr,nullptr,nullptr,WINHTTP_FLAG_SECURE);
   trace("sending");send(req,json==L"null"?"":winrt::to_string(json));

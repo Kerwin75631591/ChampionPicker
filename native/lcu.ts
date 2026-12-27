@@ -7,7 +7,8 @@ let seq=0, wake:(()=>void)|undefined
 const calls=new Map<number,(value:any,error:string)=>void>()
 host?.addEventListener('message',({data})=>{
  const [key,value,error]=data
- if(key==='wake')wake?.()
+ if(key==='pinned')window.dispatchEvent(new CustomEvent('picker-pin',{detail:value}))
+ else if(key==='wake')wake?.()
  else calls.get(key)?.(value,error)
 })
 export function rpc(path:string,method='GET',body?:any):Promise<any>{

@@ -19,6 +19,7 @@ async function start(){
   monitor.wake()
  }catch{emit(['fatal','无法读取设置，请检查 settings.json'])}
 }
+window.addEventListener('picker-pin',(e:CustomEvent)=>emit?.(['pinned',e.detail]))
 if(host)(window as any).picker={
  on(fn){emit=fn;window.addEventListener('load',()=>setTimeout(start,100),{once:true})},
  send(cmd,arg){

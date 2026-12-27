@@ -2,6 +2,7 @@
 import {ref,computed,reactive,watch} from 'vue'
 import {NConfigProvider,NSwitch,darkTheme} from 'naive-ui'
 import {Pin,Minus,X,MousePointer2,CheckCheck,MapPin,Users,Pause,Search,ChevronUp,ChevronDown,GripVertical,Plus,Check,Radio,ShieldHalf,ArrowUpDown} from 'lucide-vue-next'
+import SkinPicker from './SkinPicker.vue'
 import ChampionBench from './bench/ChampionBench.vue'
 import ChampionIcon from './ChampionIcon.vue'
 import {heroes,images,hero} from './resources'
@@ -51,6 +52,7 @@ watch([query,open],visible)
 function onScroll(e){let idx=Math.floor(e.target.scrollTop/40);load(results.value.slice(idx,idx+10).map(x=>x.id))}
 window.picker?.on(([op,a,b])=>{
  if(op==='config'){Object.assign(cfg,a);load(cfg.heroes.slice(0,20));warn.value='';busy.value=false}
+ if(op==='pinned')pinned.value=a
  if(op==='status'){status.value=a;if(connected.value)load(cfg.heroes.slice(0,20))}
  if(op==='note'){info(a);pending.value=false}
  if(op==='board'){board.value=a;pending.value=false}
@@ -71,6 +73,7 @@ window.picker?.on(([op,a,b])=>{
 <div class="card arena">
 <div class="line"><h2>英雄备战席</h2><span class="state" :class="{online:connected}"><i/>{{caption}}</span></div>
 <ChampionBench :current-champion-id="board?.held||null" :champions="bench" :subset="personal" :selecting="pending" @select="pick"/>
+<SkinPicker v-if="board?.held" :key="board.game+'-'+board.held" :champion="board.held"/>
 <div class="hint"><Radio :size="14"/>{{note||(board?(board.action?'左键锁定，右键预选':'点击可用头像换入英雄'):'进入大乱斗选人阶段后自动显示')}}</div>
 </div>
 <div class="line heading"><h2>自动操作</h2><span>设置自动保存</span></div>
