@@ -26,3 +26,9 @@ Windows 10/11 x64，需要系统已安装 Microsoft Edge WebView2 运行时。�
 ## 来源
 
 ui/bench 从原版 src/renderer/src-secondary-window/activity/champion-bench 提取，修改了资源注入、样式、图标和列数。akari-core.js 来自同一提交的 auto-select/computed-state.ts、bench-controller.ts、aram-team-side-controller.ts 和 lobby-flow-controller.ts。原作版权及许可见 LICENSE-Akari.txt。英雄名称数据取自[腾讯英雄列表](https://game.gtimg.cn/images/lol/act/img/js/heroList/hero_list.js)。
+
+## 许可证
+
+League Akari 的原始代码仍适用 [MIT License](LICENSE-Akari.txt)，保留原作者版权。本仓库维护者独立拥有版权的原创贡献采用 [MIT + No Capture（MITNC-1.1）](LICENSE-MITNC)（源码可用许可，非 OSI 开源许可证）。
+
+原有版本及第三方材料继续适用原许可证。参见 [Anthropic 使用声明](ANTHROPIC-NOTICE.md)。
